@@ -25,21 +25,32 @@ def main() -> None:
     args = parser.parse_args()
 
     timings = []
-    with httpx.Client(base_url=args.base_url) as client:
+    with httpx.Client(base_url=args.base_url, timeout=30.0) as client:
         for i in range(args.runs):
             params = QUERIES[i % len(QUERIES)]
             start = time.perf_counter()
-            res = client.get("/startups", params=params)
-            timings.append((time.perf_counter() - start) * 1000)
-            res.raise_for_status()
+            try:
+                res = client.get("/startups", params=params)
+                res.raise_for_status()
+                timings.append((time.perf_counter() - start) * 1000)
+            except httpx.HTTPError as exc:
+                print(f"Request {i + 1} failed: {type(exc).__name__}")
+
+    print(f"Total requests: {args.runs}")
+    print(f"Successful requests: {len(timings)}")
+    print(f"Failed requests: {args.runs - len(timings)}")
+    print(f"Success rate: {len(timings) / args.runs * 100:.2f}%")
+
+    if not timings:
+        print("No successful requests to analyse.")
+        return
 
     timings.sort()
-    p95 = timings[int(len(timings) * 0.95) - 1]
-    print(f"Requests: {len(timings)}")
-    print(f"Average:  {statistics.mean(timings):.1f} ms")
-    print(f"Median:   {statistics.median(timings):.1f} ms")
-    print(f"p95:      {p95:.1f} ms")
+    p95 = statistics.quantiles(timings, n=100, method="inclusive")[94] if len(timings) > 1 else timings[0]
 
+    print(f"Average: {statistics.mean(timings):.1f} ms")
+    print(f"Median: {statistics.median(timings):.1f} ms")
+    print(f"p95: {p95:.1f} ms")
 
 if __name__ == "__main__":
     main()
