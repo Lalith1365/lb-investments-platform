@@ -5,6 +5,7 @@ Usage:  python seed.py          (skips if data already exists)
 """
 import random
 import sys
+import secrets
 
 from app import models
 from app.constants import SECTORS
@@ -46,9 +47,9 @@ def run(reset: bool) -> None:
             print("Database already has startups. Use --reset to recreate.")
             return
 
-        admin = models.User(name="Admin", email="admin@lbinvestments.dev", hashed_password=hash_password("Admin@12345"), role="admin")
-        investor = models.User(name="Demo Investor", email="investor@lbinvestments.dev", hashed_password=hash_password("Investor@123"), role="investor")
-        owner = models.User(name="Demo Founder", email="founder@lbinvestments.dev", hashed_password=hash_password("Founder@123"), role="startup")
+        admin = models.User(name="Admin", email="admin@lbinvestments.dev", hashed_password=hash_password(secrets.token_urlsafe(32)), role="admin")
+        investor = models.User(name="Demo Investor", email="investor@lbinvestments.dev", hashed_password=hash_password(secrets.token_urlsafe(32)), role="investor")
+        owner = models.User(name="Demo Founder", email="founder@lbinvestments.dev", hashed_password=hash_password(secrets.token_urlsafe(32)), role="startup")
         db.add_all([admin, investor, owner])
         db.flush()
 
@@ -75,7 +76,6 @@ def run(reset: bool) -> None:
             db.add(startup)
         db.commit()
         print(f"Seeded {STARTUP_COUNT} startups and 3 demo users.")
-        print("Logins: admin@lbinvestments.dev / Admin@12345, investor@lbinvestments.dev / Investor@123, founder@lbinvestments.dev / Founder@123")
     finally:
         db.close()
 
